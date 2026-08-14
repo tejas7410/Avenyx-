@@ -1,5 +1,3 @@
-// ************ Database -> Repository -> Service -> Controller **********
-
 import { inject, injectable } from "inversify";
 import { IAuthService } from "../services/IAuthService";
 import { CreateUserDTO } from "../dtos/CreateUserDto";
@@ -12,9 +10,7 @@ import { IIdentityRedisService } from "../../infrastructure/redis/IIdentityRedis
 import { UserEventPublisher } from "../../infrastructure/kafka/UserEventPublisher";
 import { logger } from "../../../config/logger";
 
-// -> I m managing my controller-service communication with 'ServiceMessage' type I defined in '/types'.
-
-@injectable() // -> Injection inversify
+@injectable()
 export class AuthService implements IAuthService {
   private _authRepository: IAuthRepository;
   private _redisService: IIdentityRedisService;
@@ -30,21 +26,15 @@ export class AuthService implements IAuthService {
     this._eventPublisher = userEventPublisher;
   }
 
-  // ************* Register a new user *************
   async register(
     createUserDto: CreateUserDTO
-  ): Promise<ServiceMessage<{ token: string }>> {
-    // ▼ 1-Desctruction DTO and check exist in database or not ▼
+  ): Promise<ServiceMessage<{ token: string; userId: string }>> {
     const { name, surname, email, password } = createUserDto;
     const existingUser = await this._authRepository.findByEmail(email);
     if (existingUser) {
-      return new ServiceMessage(
-        false,
-        "Sorry this email already registered..."
-      );
+      return new ServiceMessage(false, "Sorry this email already registered...");
     }
 
-    // ▼ 2-Hash password and saving to database dto to model ▼
     try {
       const salt = await bcrypt.genSalt(10);
       const hashedPassword = await bcrypt.hash(password, salt);
@@ -60,104 +50,72 @@ export class AuthService implements IAuthService {
         isAvailable: true,
       });
 
-      try {
-        const newUserData = await this._authRepository.create(newUser);
+      const newUserData = await this._authRepository.create(newUser);
 
-        if (!newUserData) {
-          throw new Error(
-            "Failed to save the user. AuthRepository returned null."
-          );
-        }
-
-        // -> Publish event in Kafka with PublishEventer
-        try {
-
-          await this._eventPublisher.publishUserEvent({
-            userId: newUserData._id.toString(),
-            isAvailable: true,
-            eventType: "USER_CREATED",
-          });
-        } catch (eventError) {
-          logger.error(
-            `[Error at: AuthService - create - publishUserEvent()] , ${eventError}`
-          );
-        }
-      } catch (error) {
-        logger.error(
-          `[Error at: AuthService - create - publishUserEvent()] , ${error}`
-        );
+      if (!newUserData) {
+        throw new Error("Failed to save the user. AuthRepository returned null.");
       }
 
-      // -> Helper method I created for generate token
+      try {
+        await this._eventPublisher.publishUserEvent({
+          userId: newUserData._id.toString(),
+          isAvailable: true,
+          eventType: "USER_CREATED",
+        });
+      } catch (eventError) {
+        logger.error(`[Error at: AuthService - create - publishUserEvent()] , ${eventError}`);
+      }
+
+      // Updated: pass 3 args as expected
       const token = generateToken(
-        { id: newUser._id, email: newUser.email, role: newUser.role },
-        process.env.JWT_SECRET as string,
-        "1h"
+        { id: newUserData._id, email: newUserData.email, role: newUserData.role }
       );
 
-      // -> This for catching token in redis, 60 min expiry time
-      await this._redisService.setToken(newUser._id.toString(), token, 3600);
+      await this._redisService.setToken(newUserData._id.toString(), token, 3600);
 
-      return new ServiceMessage(true, "Registration is succesfull...", {
+      return new ServiceMessage(true, "Registration is successful...", {
         token,
-        userId: newUser._id.toString(),
+        userId: newUserData._id.toString(),
       });
     } catch (error) {
-      return new ServiceMessage(
-        false,
-        `There is a error in saving database processes: ${error}`
-      );
+      return new ServiceMessage(false, `Error in saving user: ${error}`);
     }
   }
-
-
-  // ************* Login user *************
 
   async login(
     email: string,
     password: string
-  ): Promise<ServiceMessage<{ token: string }>> {
-    // ▼ 1-Finding user by email and check password ▼
+  ): Promise<ServiceMessage<{ token: string; userId: string }>> {
     const user = await this._authRepository.findByEmail(email);
     if (!user) {
-      return new ServiceMessage(false, "Invalid mail or password...");
+      return new ServiceMessage(false, "Invalid email or password...");
     }
 
     try {
       const isPasswordValid = await bcrypt.compare(password, user.password);
-
       if (!isPasswordValid) {
-        return new ServiceMessage(false, "Invalid mail or password...");
+        return new ServiceMessage(false, "Invalid email or password...");
       }
     } catch (error) {
-      return new ServiceMessage(
-        false,
-        `Error during password comparison...${error}`
-      );
+      return new ServiceMessage(false, `Error during password comparison: ${error}`);
     }
 
-    // ▼ 2-Generate a JWT token and return
     try {
+      // Updated: pass 3 args as expected
       const token = generateToken(
-        { id: user._id, email: user.email, role: user.role },
-        process.env.JWT_SECRET as string,
-        "1h"
+        { id: user._id, email: user.email, role: user.role }
       );
 
-      // -> This for catching token in redis, 60 min expiry time
       await this._redisService.setToken(user._id.toString(), token, 3600);
 
-      return new ServiceMessage(true, "Login is succesfull", {
+      return new ServiceMessage(true, "Login successful", {
         token,
-        userId: user._id,
+        userId: user._id.toString(),
       });
     } catch (error) {
-      return new ServiceMessage(false, `Error during token...${error}`);
+      return new ServiceMessage(false, `Error during token generation: ${error}`);
     }
   }
-
-
-  // ************* Logout user *************
 
   async logout(userId: string): Promise<ServiceMessage<void>> {
     try {
@@ -167,6 +125,4 @@ export class AuthService implements IAuthService {
       return new ServiceMessage(false, error);
     }
   }
-
-  //#endregion
 }

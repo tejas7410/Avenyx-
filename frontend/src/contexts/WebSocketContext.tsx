@@ -1,58 +1,80 @@
+// frontend/src/contexts/WebSocketContext.tsx
 import { LoadingSpinner } from "@/components/LoadingSpinner/LoadingSpinner";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { io, Socket } from "socket.io-client";
 
-const WebSocketContext = createContext<Socket | null>(null);
+type SocketOrNull = Socket | null;
 
-export const WebSocketProvider = ({
-  children,
-}: {
-  children: React.ReactNode;
-}) => {
+// Use `undefined` default so we can detect "provider missing" vs "provider present but socket is null".
+const WebSocketContext = createContext<SocketOrNull | undefined>(undefined);
 
-  const [socket, setSocket] = useState<Socket | null>(null);
+interface WebSocketProviderProps {
+  children: ReactNode;
+}
+
+export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
   const [loading, setLoading] = useState(true);
+  const socketRef = useRef<SocketOrNull>(null);
 
-  // -> With page loading websocket connection will be established with codes below
   useEffect(() => {
+    const token = localStorage.getItem("jwtToken");
 
-    // -> Connecting to WebSocket server I created in Basket Microservice in backend
-    const newSocket = io("http://localhost:3001");
-
-    newSocket.on("connect", () => {
-      // console.log("WebSocket connected:", newSocket.id);
+    if (!token) {
+      console.warn("[WebSocket] No JWT token found in localStorage — running without WebSocket.");
       setLoading(false);
+      return;
+    }
+
+    console.log("[WebSocket] Connecting to basket-service with token...");
+
+    const socket = io("ws://localhost:3001", {
+      transports: ["websocket"],
+      timeout: 5000,
+      reconnectionAttempts: 3,
+      auth: { token },
     });
 
-    newSocket.on("connect_error", (error) => {
-      console.error("WebSocket connection failed:", error); 
-    });
+    socketRef.current = socket;
 
-    // -> Setting newsocket as useState above
-    setSocket(newSocket);
+    const onConnect = () => {
+      console.log("[WebSocket] Connected:", socket.id);
+      setLoading(false);
+    };
+
+    const onConnectError = (err: any) => {
+      console.error("[WebSocket] Connection failed:", err?.message ?? err);
+      setLoading(false);
+    };
+
+    const onDisconnect = (reason: string) => {
+      console.warn("[WebSocket] Disconnected:", reason);
+    };
+
+    socket.on("connect", onConnect);
+    socket.on("connect_error", onConnectError);
+    socket.on("disconnect", onDisconnect);
 
     return () => {
-      newSocket.close();
+      socket.off("connect", onConnect);
+      socket.off("connect_error", onConnectError);
+      socket.off("disconnect", onDisconnect);
+      try { socket.disconnect(); } catch (e) {}
+      socketRef.current = null;
     };
   }, []);
 
   if (loading) {
-    return <LoadingSpinner/>;
+    return <LoadingSpinner />;
   }
 
-  // -> App.tsx will be wrapped with WebSocketProvider (ProductCard as chilndren)
-  return (
-    <WebSocketContext.Provider value={socket}>
-      {children}
-    </WebSocketContext.Provider>
-  );
+  return <WebSocketContext.Provider value={socketRef.current}>{children}</WebSocketContext.Provider>;
 };
 
-// -> Exporting for using at /contexts/CartContext.tsx for now
-export const useWebSocket = () => {
-  const context = useContext(WebSocketContext);
-  if (context === null) {
-    throw new Error("[useWebSocket - WebSocketContext] context null");
+// Hook returns Socket | null. Only throws when provider itself is missing.
+export function useWebSocket(): SocketOrNull {
+  const ctx = useContext(WebSocketContext);
+  if (ctx === undefined) {
+    throw new Error("[useWebSocket] Must be used within WebSocketProvider.");
   }
-  return context;
-};
+  return ctx;
+}

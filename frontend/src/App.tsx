@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Navbar } from "./components/Navbar/Navbar";
 import { Footer } from "./components/Footer/Footer";
 import RouterComponent from "./router";
@@ -6,11 +7,16 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { BrowserRouter } from "react-router-dom";
 import { Bounce, ToastContainer } from "react-toastify";
 import { WebSocketProvider } from "./contexts/WebSocketContext";
+import { AuthModal } from "./components/Auth/AuthModal"; // Make sure path is correct
 
 const App = () => {
+  // Global modal state
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isSignupOpen, setIsSignupOpen] = useState(false);
+
   return (
     <BrowserRouter>
-      <ToastContainer // -> After successfull checkout
+      <ToastContainer
         position="top-right"
         autoClose={5000}
         hideProgressBar={false}
@@ -27,11 +33,31 @@ const App = () => {
         <WebSocketProvider>
           <CartProvider>
             <div className="min-h-screen flex flex-col bg-gray-50">
-              <Navbar />
+              
+              {/* Pass triggers to Navbar */}
+              <Navbar 
+                onOpenLogin={() => setIsLoginOpen(true)}
+                onOpenSignup={() => setIsSignupOpen(true)}
+              />
+              
               <main className="flex-grow container mx-auto px-4 py-8">
-                <RouterComponent />
+                {/* Pass login trigger to Router for protected routes */}
+                <RouterComponent onOpenLoginModal={() => setIsLoginOpen(true)} />
               </main>
+              
               <Footer />
+              
+              {/* Global Auth Modals */}
+              <AuthModal
+                isOpen={isLoginOpen}
+                onClose={() => setIsLoginOpen(false)}
+                type="login"
+              />
+              <AuthModal
+                isOpen={isSignupOpen}
+                onClose={() => setIsSignupOpen(false)}
+                type="register"
+              />
             </div>
           </CartProvider>
         </WebSocketProvider>

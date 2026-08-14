@@ -1,4 +1,16 @@
 services:
+
+  mongo:
+    image: mongo:6
+    container_name: mongo
+    ports:
+    - "27017:27017"
+    volumes:
+    - mongo_data:/data/db
+    networks:
+      - app_network 
+
+
   zookeeper:
     image: confluentinc/cp-zookeeper:latest
     container_name: zookeeper
@@ -16,7 +28,7 @@ services:
       - app_network
 
   kafka:
-    image: confluentinc/cp-kafka:latest
+    image: confluentinc/cp-kafka:7.4.0
     container_name: kafka
     depends_on:
       - zookeeper
@@ -25,7 +37,7 @@ services:
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://host.docker.internal:9092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
@@ -79,6 +91,8 @@ services:
       - KAFKA_BROKERS=kafka:29092
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - MONGO_URI=mongodb://mongo:27017/mydb
+      - JWT_SECRET=6d8a2f7e3c4b9a1f7d8c3e5b9a7f4d2e7c1b3a5f6d8e9c0b2a4f7d1c9e3b5a7f
       # - ELASTICSEARCH_URL=http://elasticsearch:9200
     depends_on:
       - kafka
@@ -98,6 +112,7 @@ services:
       - KAFKA_BROKERS=kafka:29092
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - JWT_SECRET=6d8a2f7e3c4b9a1f7d8c3e5b9a7f4d2e7c1b3a5f6d8e9c0b2a4f7d1c9e3b5a7f
       - MONOLITH_URL=http://monolith:3000
     depends_on:
       - kafka
@@ -115,6 +130,8 @@ services:
       - "3002:3002"  
     environment:
       - KAFKA_BROKERS=kafka:29092
+      - MONGO_URI=mongodb://mongo:27017/mydb
+      - JWT_SECRET=6d8a2f7e3c4b9a1f7d8c3e5b9a7f4d2e7c1b3a5f6d8e9c0b2a4f7d1c9e3b5a7f
     depends_on:
       - kafka
     networks:
@@ -130,6 +147,8 @@ services:
       - "3003:3003" 
     environment:
       - KAFKA_BROKERS=kafka:29092 
+      - MONGO_URI=mongodb://mongo:27017/mydb
+      - JWT_SECRET=6d8a2f7e3c4b9a1f7d8c3e5b9a7f4d2e7c1b3a5f6d8e9c0b2a4f7d1c9e3b5a7f
     depends_on:
       - kafka
     networks:
@@ -145,6 +164,9 @@ services:
       - "3004:3004" 
     environment:
       - KAFKA_BROKERS=kafka:29092
+      - MONGO_URI=mongodb://mongo:27017/mydb
+      - JWT_SECRET=6d8a2f7e3c4b9a1f7d8c3e5b9a7f4d2e7c1b3a5f6d8e9c0b2a4f7d1c9e3b5a7f
+
     depends_on:
       - kafka
     networks:
@@ -155,7 +177,11 @@ services:
 
 volumes:
   redis_data: {}
+  mongo_data: {}
 
 networks:
   app_network:
     driver: bridge
+
+
+

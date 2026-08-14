@@ -1,6 +1,6 @@
-// ********* Product Controls (Add, Edit, Search buttons etc.) here *********
+// ********* Product Controls (Add, Search actions) here *********
 
-import { Search, Plus, Edit } from 'lucide-react';
+import { Search, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface ProductControlsProps {
@@ -9,33 +9,31 @@ interface ProductControlsProps {
 }
 
 export const ProductControls = ({ searchTerm, onSearchChange }: ProductControlsProps) => {
-
   return (
-    <div className="flex flex-col sm:flex-row items-center mb-4 gap-4">
-      <div className="flex gap-4 w-full sm:w-auto">
-        <Link to="/add-product" className="w-32">
-          <button className="w-full py-2 bg-gray-800 text-white rounded-md hover:bg-gray-700 transition-colors duration-200 flex items-center justify-center gap-2 text-base">
-            <Plus className="h-5 w-5" /> Add
-          </button>
-        </Link>
-        
-        <Link to="/edit-product" className="w-32">
-          <button className="w-full py-2 bg-gray-800 text-white rounded-md hover:bg-gray-700 transition-colors duration-200 flex items-center justify-center gap-2 text-base">
-            <Edit className="h-5 w-5" /> Edit
-          </button>
-        </Link>
-      </div>
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-8 rounded-2xl border border-slate-900/10 bg-white/60 p-4 shadow-sm backdrop-blur-xl">
       
-      <div className="relative w-full sm:w-64">
+      {/* Search Input Bar */}
+      <div className="relative w-full sm:w-96">
         <input
           type="text"
-          placeholder="Search products..."
+          placeholder="Search products by name..."
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-400 transition-all duration-200 text-base"
+          className="w-full rounded-xl border border-slate-900/15 bg-white/80 py-2.5 pl-10 pr-4 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition-all duration-200"
         />
-        <Search className="h-5 w-5 absolute left-3 top-3 text-gray-400 hover:text-gray-600 transition-colors duration-200 cursor-pointer" />
+        <Search className="absolute left-3.5 top-3 h-4.5 w-4.5 text-slate-400 transition-colors duration-200" />
       </div>
+
+      {/* Action Button */}
+      <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+        <Link to="/add-product" className="w-full sm:w-auto">
+          <button className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition-all duration-200 hover:from-blue-500 hover:to-indigo-500 hover:shadow-lg hover:shadow-blue-500/30">
+            <Plus className="h-4.5 w-4.5" />
+            Add Product
+          </button>
+        </Link>
+      </div>
+
     </div>
   );
 };

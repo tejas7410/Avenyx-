@@ -54,7 +54,7 @@ const AddProduct = () => {
         "http://localhost:3000/products",
         formData
       );
-
+      
       console.log("Product added successfully:", response.data);
 
       navigate("/"); 

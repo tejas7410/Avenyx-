@@ -4,6 +4,7 @@ import { IBasketService } from "./IBasketService";
 import { ServiceMessage } from "../types/ServiceMessage";
 import { BasketDto } from "../dtos/BasketDto";
 import { BasketRequest } from "../dtos/BasketRequest";
+import { IWebSocketService } from "./IWebSocketService";
 import axios from "axios";
 import { IBasketItemRepository } from "../repositories/IBasketItemRepository";
 import { IUserValidRepository } from "../repositories/IUserValidRepository";
@@ -24,7 +25,8 @@ export class BasketService implements IBasketService {
     @inject("IBasketItemRepository")
     private readonly basketItemRepository: IBasketItemRepository,
     @inject("IUserValidRepository")
-    private readonly userValidRepository: IUserValidRepository
+    private readonly userValidRepository: IUserValidRepository,
+    @inject("IWebSocketService") private readonly webSocketService: IWebSocketService
   ) {}
 
   async getBasket(userId: string): Promise<ServiceMessage<BasketDto>> {
@@ -101,7 +103,15 @@ export class BasketService implements IBasketService {
       // -> Save updated basket
       await this.basketRepository.saveBasket(basket, this.BASKET_TTL);
 
-      return new ServiceMessage(true, "Basket updated successfully", basket);
+// -> Notify clients via WebSocket about basket update
+this.webSocketService.broadcastBasketUpdate(userId, {
+  productId,
+  productName,
+  quantity,
+  action: 'add'
+});
+
+return new ServiceMessage(true, "Basket updated successfully", basket);
     } catch (error) {
       logger.error("[Basket Service - saveBasket]", error);
       return new ServiceMessage(false, `Error saving basket: ${error}`);
@@ -267,11 +277,17 @@ export class BasketService implements IBasketService {
       // -> Save updated basket to repository
       await this.basketRepository.saveBasket(basket, this.BASKET_TTL);
 
-      return new ServiceMessage(
-        true,
-        "Product removed from basket successfully",
-        basket
-      );
+// -> Notify clients via WebSocket about product removal
+this.webSocketService.broadcastBasketUpdate(userId, {
+  productId,
+  action: 'remove'
+});
+
+return new ServiceMessage(
+  true,
+  "Product removed from basket successfully",
+  basket
+);
     } catch (error) {
       logger.error("[Basket Service - removeProductFromBasket]", error);
       return new ServiceMessage(

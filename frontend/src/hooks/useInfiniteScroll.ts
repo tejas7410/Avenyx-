@@ -29,30 +29,40 @@ export const useInfiniteScroll = () => {
 
 
   // -> Fetching products from backend with page and limit is 10 here
-  const fetchProducts = async () => {
-    try {
+ const fetchProducts = async () => {
+  try {
+    setLoading(true);
 
-      setLoading(true);
-      
-      const response = await fetch(`http://localhost:3000/products?page=${page}&limit=10`);
-      
-      const data: ApiResponse = await response.json();
- 
-      setProducts(prev => {
-        const newProducts = data.products.filter(product => 
-          !prev.some(existingProduct => existingProduct._id === product._id)
-        );
-        return [...prev, ...newProducts];
-      });
-      
-      setHasMore(data.pagination.hasMore); 
-      
-    } catch (error) {
-      console.error('Error fetching products:', error);
-    } finally {
-      setLoading(false);
+    const response = await fetch(`http://localhost:3000/products?page=${page}&limit=1`);
+
+    if (!response.ok) {
+      console.error("Failed to fetch products, status:", response.status);
+      setHasMore(false);
+      return;
     }
-  };
+
+    const data: ApiResponse = await response.json();
+
+    const productsFromApi = Array.isArray(data.products) ? data.products : [];
+    const hasMoreFromApi = data.pagination?.hasMore ?? false;
+
+    setProducts(prev => {
+      const newProducts = productsFromApi.filter(product => 
+        !prev.some(existingProduct => existingProduct._id === product._id)
+      );
+      return [...prev, ...newProducts];
+    });
+
+    setHasMore(hasMoreFromApi);
+
+  } catch (error) {
+    console.error('Error fetching products:', error);
+    setHasMore(false);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
 
   useEffect(() => {

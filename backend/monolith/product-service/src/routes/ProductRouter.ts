@@ -26,11 +26,13 @@ ProductRouter.get(
   })
 );
 
-// -> Create a new product
 ProductRouter.post(
-  "/",upload.single("image"),
+  "/",
+  upload.single("image"),
   asyncHandler(async (req: Request, res: Response) => {
-    await productController.create(req, res);
+    const result = await productController.create(req, res);
+    console.log("Controller yhyn result:", result);
+    res.json(result);
   })
 );
 

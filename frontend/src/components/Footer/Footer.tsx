@@ -23,11 +23,11 @@ export const Footer = () => {
               />
             </svg>
             <p className="text-base font-medium">
-              <span className="text-gray-400">&copy; 2024</span>{" "}
-              <span className="text-blue-400">Mert Topcu</span>{" "}
+              <span className="text-gray-400">&copy; 2026</span>{" "}
+              <span className="text-blue-400">Avenyx</span>{" "}
               <span className="text-gray-400">-</span>{" "}
               <span className="bg-gradient-to-r from-blue-400 to-green-400 bg-clip-text text-transparent font-semibold">
-                NewMind AI
+                Open Marketplace
               </span>{" "}
               <span className="text-gray-400">- All rights reserved.</span>
             </p>

@@ -69,7 +69,7 @@ export const ProductCard = forwardRef<HTMLDivElement, ProductCardProps>(
         <div className="relative group px-4 pt-8">
           <div className="aspect-w-4 aspect-h-3 overflow-hidden rounded-lg">
             <img
-              src={product.image.url}
+              // src={product.image.url}
               alt={product.name}
               className="w-4/5 h-48 object-contain mx-auto transform group-hover:scale-105 transition-transform duration-300"
               loading="lazy"
