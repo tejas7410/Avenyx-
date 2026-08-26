@@ -92,7 +92,7 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - MONGO_URI=mongodb://mongo:27017/mydb
-      - JWT_SECRET=6d8a2f7e3c4b9a1f7d8c3e5b9a7f4d2e7c1b3a5f6d8e9c0b2a4f7d1c9e3b5a7f
+      # - JWT_SECRET=  
       # - ELASTICSEARCH_URL=http://elasticsearch:9200
     depends_on:
       - kafka
@@ -112,7 +112,7 @@ services:
       - KAFKA_BROKERS=kafka:29092
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - JWT_SECRET=6d8a2f7e3c4b9a1f7d8c3e5b9a7f4d2e7c1b3a5f6d8e9c0b2a4f7d1c9e3b5a7f
+      # - JWT_SECRET=  
       - MONOLITH_URL=http://monolith:3000
     depends_on:
       - kafka
@@ -131,7 +131,7 @@ services:
     environment:
       - KAFKA_BROKERS=kafka:29092
       - MONGO_URI=mongodb://mongo:27017/mydb
-      - JWT_SECRET=6d8a2f7e3c4b9a1f7d8c3e5b9a7f4d2e7c1b3a5f6d8e9c0b2a4f7d1c9e3b5a7f
+      # - JWT_SECRET=  
     depends_on:
       - kafka
     networks:
@@ -148,7 +148,7 @@ services:
     environment:
       - KAFKA_BROKERS=kafka:29092 
       - MONGO_URI=mongodb://mongo:27017/mydb
-      - JWT_SECRET=6d8a2f7e3c4b9a1f7d8c3e5b9a7f4d2e7c1b3a5f6d8e9c0b2a4f7d1c9e3b5a7f
+      # - JWT_SECRET=
     depends_on:
       - kafka
     networks:
@@ -165,7 +165,7 @@ services:
     environment:
       - KAFKA_BROKERS=kafka:29092
       - MONGO_URI=mongodb://mongo:27017/mydb
-      - JWT_SECRET=6d8a2f7e3c4b9a1f7d8c3e5b9a7f4d2e7c1b3a5f6d8e9c0b2a4f7d1c9e3b5a7f
+      # - JWT_SECRET=  
 
     depends_on:
       - kafka
